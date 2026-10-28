@@ -4,10 +4,22 @@ This is a skeleton. Complete the implementation, mathematical derivation and cit
 
 ## Member 1: Detection
 
-1. Background differencing: \`D_t(x,y) = |I_t(x,y) - B(x,y)|\`.
-2. Thresholding: \`M_t(x,y) = 1\` if \`D_t(x,y) > T\`, otherwise 0.
-3. Binary morphology: opening \`(M ⊖ S) ⊕ S\`; closing \`(M ⊕ S) ⊖ S\`.
-4. Connected components / contours; area filters and centroid calculation.
+1. Preprocessing clips the configured ROI to the frame, records the clipped
+   origin, converts BGR to grayscale and applies an optional Gaussian blur.
+2. Background initialization uses the median of the first `init_frames`.
+   Background differencing thresholds `abs(frame - background) > threshold`;
+   a positive `learning_rate` updates background-only pixels with
+   `accumulateWeighted`. The configured MOG2 method uses OpenCV's adaptive
+   Gaussian mixture model and excludes shadow-labelled pixels. Both methods
+   suppress detections during initialization.
+3. Binary morphology applies opening followed by closing with a rectangular
+   structuring element. A kernel size of 0 or 1 disables morphology.
+4. Eight-connected components are filtered by inclusive minimum and maximum
+   area. Bounding boxes and centroids receive the clipped ROI offset and are
+   returned as `Detection` values in top-to-bottom, then left-to-right order.
+
+`ParcelDetector.process(frame)` returns the detections and cleaned foreground
+mask. `reset()` restarts background initialization for live preview use.
 
 ## Member 2: Tracking and Counting
 

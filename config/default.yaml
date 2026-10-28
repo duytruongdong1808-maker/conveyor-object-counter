@@ -12,14 +12,21 @@ roi:
   height: 720
 
 preprocessing:
-  gaussian_kernel: 5
+  gaussian_kernel: 5   # 0 or 1 disables blur; larger values must be odd.
 
 foreground:
-  method: background_difference
-  threshold: 35
+  method: background_difference # Median background or MOG2 (mog2).
+  threshold: 35                  # Absolute grayscale difference threshold.
+  init_frames: 30                # First frames are used to learn the background.
+  learning_rate: 0.01            # Median: update background pixels; MOG2: adapt.
+  relearn_fraction: 0.5          # Median: re-learn background if >50% is foreground.
+  mog2:
+    history: 500
+    var_threshold: 16.0
+    detect_shadows: true         # Shadow-labelled pixels are excluded.
 
 segmentation:
-  morphology_kernel: 5
+  morphology_kernel: 5           # Opening then closing; 0 or 1 disables it.
   min_area: 600
   max_area: 300000
 
