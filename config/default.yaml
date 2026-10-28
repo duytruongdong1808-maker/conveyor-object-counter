@@ -1,0 +1,38 @@
+# Skeleton configuration. Values are starting points, not calibrated settings.
+video:
+  source: 0            # Webcam index or path to a prerecorded video.
+  width: 1280
+  height: 720
+  display: true
+
+roi:
+  x: 0
+  y: 0
+  width: 1280
+  height: 720
+
+preprocessing:
+  gaussian_kernel: 5
+
+foreground:
+  method: background_difference
+  threshold: 35
+
+segmentation:
+  morphology_kernel: 5
+  min_area: 600
+  max_area: 300000
+
+tracking:
+  max_match_distance: 80
+  max_missing_frames: 8
+
+counting:
+  line_y: 360
+  direction: down
+  hysteresis_px: 10
+
+output:
+  save_video: false
+  video_path: results/annotated.mp4
+  event_csv_path: results/events.csv
