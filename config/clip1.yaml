@@ -1,0 +1,46 @@
+# Copy of default.yaml with ROI, warmup and area limits tuned for data/raw_videos/clip1.mp4 (WIN_20261113_12_35_59_Pro.mp4).
+video:
+  source: 0            # Webcam index or path to a prerecorded video.
+  width: 1280
+  height: 720
+  display: true
+
+roi:                 # Belt-only region at the clip's native 1920x1080.
+  x: 0
+  y: 110
+  width: 1875
+  height: 825
+
+preprocessing:
+  gaussian_kernel: 5   # 0 or 1 disables blur; larger values must be odd.
+
+foreground:
+  method: background_difference # Median background or MOG2 (mog2).
+  threshold: 25                  # Absolute grayscale difference threshold.
+  init_frames: 150             # First frames are used to learn the background.
+  learning_rate: 0.01            # Median: update background pixels; MOG2: adapt.
+  relearn_fraction: 0.5          # Median: re-learn background if >50% is foreground.
+  mog2:
+    history: 500
+    var_threshold: 16.0
+    detect_shadows: true         # Shadow-labelled pixels are excluded.
+
+segmentation:
+  morphology_kernel: 5           # Opening then closing; 0 or 1 disables it.
+  min_area: 34000
+  max_area: 900000
+  min_value: 70                  # Drop foreground darker than this HSV V (black belt marks); 0 disables.
+
+tracking:
+  max_match_distance: 80
+  max_missing_frames: 8
+
+counting:
+  line_y: 360
+  direction: down
+  hysteresis_px: 10
+
+output:
+  save_video: false
+  video_path: results/annotated.mp4
+  event_csv_path: results/events.csv
