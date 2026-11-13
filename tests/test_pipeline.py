@@ -1,0 +1,176 @@
+"""End-to-end tests using real synthetic video input."""
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+import yaml
+
+from conveyor_counter.pipeline import run_pipeline
+
+
+@pytest.fixture
+def synthetic_video(tmp_path: Path) -> tuple[Path, Path]:
+    source = tmp_path / "input.mp4"
+    writer = cv2.VideoWriter(str(source), cv2.VideoWriter_fourcc(*"mp4v"), 20, (160, 120))
+    assert writer.isOpened()
+    try:
+        for index in range(45):
+            frame = np.zeros((120, 160, 3), dtype=np.uint8)
+            if index >= 5:
+                x = 5 + 3 * (index - 5)
+                cv2.rectangle(frame, (x, 25), (x + 16, 40), (255, 255, 255), -1)
+                cv2.rectangle(frame, (x, 75), (x + 16, 90), (255, 255, 255), -1)
+            writer.write(frame)
+    finally:
+        writer.release()
+    config = {
+        "video": {"display": False},
+        "preprocessing": {"gaussian_kernel": 0},
+        "foreground": {"init_frames": 5, "threshold": 30, "learning_rate": 0},
+        "segmentation": {"morphology_kernel": 0, "min_area": 100, "max_area": 600},
+        "tracking": {"max_match_distance": 15, "max_missing_frames": 2},
+        "counting": {"line_position": 80, "direction": "right", "hysteresis_px": 3},
+        "output": {"event_csv_path": str(tmp_path / "configured.csv")},
+    }
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    return source, path
+
+
+@pytest.mark.parametrize("objects", [1, 2])
+def test_pipeline_counts_crossings(synthetic_video, tmp_path, objects):
+    source, config_path = synthetic_video
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    if objects == 1:
+        config["roi"] = {"x": 0, "y": 0, "width": 160, "height": 60}
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    events_path = tmp_path / "events.csv"
+    saved = tmp_path / "annotated.mp4"
+    result = run_pipeline(config_path, str(source), events_csv=events_path, save_path=saved)
+    assert result.total == objects
+    assert result.frames == 45
+    assert result.mean_fps > 0
+    assert len(result.events) == objects
+    with events_path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.reader(stream))
+    assert rows[0] == ["frame", "time_s", "track_id"]
+    assert len(rows) == objects + 1
+    for row, event in zip(rows[1:], result.events):
+        assert row == [str(event[0]), f"{event[0] / 20:.3f}", str(event[2])]
+    capture = cv2.VideoCapture(str(saved))
+    try:
+        assert capture.get(cv2.CAP_PROP_FRAME_COUNT) == 45
+        assert capture.get(cv2.CAP_PROP_FPS) == 20
+        ok, frame = capture.read()
+        assert ok and frame.shape == (120, 160, 3)
+    finally:
+        capture.release()
+
+
+def test_pipeline_frame_limit_and_configured_csv(synthetic_video, tmp_path):
+    source, config = synthetic_video
+    result = run_pipeline(config, str(source), max_frames=4)
+    assert result.frames == 4
+    assert result.total == 0
+    assert result.events == []
+    assert (tmp_path / "configured.csv").read_text(encoding="utf-8") == "frame,time_s,track_id\n"
+
+
+def test_cli_runs_pipeline(synthetic_video, monkeypatch, capsys):
+    from conveyor_counter.main import main
+
+    source, config = synthetic_video
+    monkeypatch.setattr("sys.argv", ["conveyor-counter", "--source", str(source),
+                                    "--config", str(config), "--no-display", "--max-frames", "4"])
+    assert main() == 0
+    summary = capsys.readouterr().out
+    assert "total=0" in summary and "frames=4" in summary and "mean_fps=" in summary
+
+
+def test_display_controls(synthetic_video, monkeypatch):
+    from conveyor_counter import pipeline
+
+    source, config = synthetic_video
+    resets = []
+    shown = []
+    keys = iter(map(ord, "ppbrq"))
+    detector_reset = pipeline.ParcelDetector.reset
+    tracker_reset = pipeline.CentroidTracker.reset
+    counter_reset = pipeline.LineCounter.reset
+
+    def reset_detector(self):
+        resets.append("background")
+        detector_reset(self)
+
+    def reset_tracker(self):
+        resets.append("tracker")
+        tracker_reset(self)
+
+    def reset_counter(self):
+        resets.append("counter")
+        counter_reset(self)
+
+    monkeypatch.setattr(pipeline.ParcelDetector, "reset", reset_detector)
+    monkeypatch.setattr(pipeline.CentroidTracker, "reset", reset_tracker)
+    monkeypatch.setattr(pipeline.LineCounter, "reset", reset_counter)
+    monkeypatch.setattr(cv2, "imshow", lambda name, frame: shown.append(frame.copy()))
+    monkeypatch.setattr(cv2, "waitKey", lambda delay: next(keys))
+    closed = []
+    monkeypatch.setattr(cv2, "destroyAllWindows", lambda: closed.append(True))
+    result = run_pipeline(config, str(source), display=True)
+    assert result.frames == 4  # Pausing must not consume a source frame.
+    assert len(shown) == 5
+    assert resets == ["tracker", "counter", "background", "counter", "tracker"]
+    assert closed == [True]
+
+
+def test_webcam_time_and_source_fps_fallback(synthetic_video, tmp_path, monkeypatch):
+    from conveyor_counter import pipeline
+
+    source, config = synthetic_video
+    real_capture = cv2.VideoCapture(str(source))
+
+    class Webcam:
+        def read(self):
+            return real_capture.read()
+
+        def get(self, prop):
+            return float("nan")
+
+        def release(self):
+            real_capture.release()
+
+    monkeypatch.setattr(pipeline, "open_video_source", lambda *args, **kwargs: Webcam())
+    ticks = iter(range(1000))
+    monkeypatch.setattr(pipeline.time, "perf_counter", lambda: float(next(ticks)))
+    saved = tmp_path / "webcam.mp4"
+    result = run_pipeline(config, "0", save_path=saved)
+    assert result.total == 2
+    assert all(time_s == 2 * index + 1 for index, time_s, _ in result.events)
+    capture = cv2.VideoCapture(str(saved))
+    try:
+        assert capture.get(cv2.CAP_PROP_FPS) == 30
+    finally:
+        capture.release()
+    assert not real_capture.isOpened()
+
+
+def test_capture_released_after_processing_error(synthetic_video, monkeypatch):
+    from conveyor_counter import pipeline
+
+    source, config = synthetic_video
+    capture = cv2.VideoCapture(str(source))
+    monkeypatch.setattr(pipeline, "open_video_source", lambda *args, **kwargs: capture)
+
+    def fail(self, frame):
+        raise RuntimeError("processing failed")
+
+    monkeypatch.setattr(pipeline.ParcelDetector, "process", fail)
+    with pytest.raises(RuntimeError, match="processing failed"):
+        run_pipeline(config, str(source))
+    assert not capture.isOpened()
