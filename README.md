@@ -62,3 +62,27 @@ results/            # Local outputs (excluded from Git)
 [Progress tracker (Google Sheets)](https://docs.google.com/spreadsheets/d/1YjWrF7fCVfgK75XMIzy0ed0rayZ5-AJH5Z46qGVrZZY/edit)
 
 **Status:** Scaffold complete; algorithm implementation is pending.
+
+## Evaluation tools
+
+Run with the package installed, or set `$env:PYTHONPATH = "src"` in PowerShell.
+Ground truth uses `time_s,note` (one crossing per row); event CSVs use
+`frame,time_s,track_id`. A human must watch and label each clip.
+
+```powershell
+python scripts/label_crossings.py --source data/raw_videos/clip2.mp4 --out data/labels/clip2.csv --line-x 960
+python scripts/evaluate_counts.py --events results/events.csv --truth data/labels/clip2.csv --tolerance 0.5
+python scripts/compare_detectors.py --source data/raw_videos/clip2.mp4 --config config/clip2.yaml --methods median mog2 --csv results/comparison.csv
+python scripts/export_figures.py --source data/raw_videos/clip2.mp4 --config config/clip2.yaml --times 4.4 13.0 --out results/figures
+```
+
+Labelling keys: SPACE records the displayed time, `u` undoes the last record,
+`p` pauses/resumes, `,`/`.` step backward/forward while paused, and `q` saves
+and quits. At video end the last frame stays paused for review. Lines use native
+frame coordinates. Labels are saved in time order.
+
+Matching maximises one-to-one matches within the inclusive tolerance; it does
+not minimise timing error. Comparison FPS is total frames divided by detector
+processing time (excluding video decoding). Figures use the nearest frame to
+each requested time, replaying from frame zero for each time; gray/raw/clean
+stages are ROI-sized, and the final image has full-frame ROI and detection boxes.
