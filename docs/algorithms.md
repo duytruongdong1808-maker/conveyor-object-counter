@@ -218,24 +218,11 @@ clip trong phép đo; đây không phải precision/recall hay độ chính xác
 
 #### Đánh giá đếm so với nhãn thật
 
-Nhãn thật (`data/labels/clip1.csv`, `data/labels/clip2.csv`) được ghi tay bằng
-`scripts/label_crossings.py`: dừng video, tiến từng frame và đánh dấu frame tâm
-carton qua vạch `x = 960`. Kết quả đếm từ
-`python -m conveyor_counter.main --config config/clipN.yaml --events ...` được so
-bằng `scripts/evaluate_counts.py` với dung sai 0,5 s (ghép một-một theo thời gian).
-
-| Clip | Nhãn thật | Pipeline đếm | TP | FP | FN | Precision | Recall | F1 | Sai số đếm |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| clip1 | 6 | 4 | 4 | 0 | 2 | 1,00 | 0,67 | 0,80 | −2 |
-| clip2 | 6 | 6 | 6 | 0 | 0 | 1,00 | 1,00 | 1,00 | 0 |
-| **Tổng** | 12 | 10 | 10 | 0 | 2 | 1,00 | 0,83 | 0,91 | −2 |
-
-Hai lượt bị bỏ sót ở clip1 (0,6 s và 4,4 s) đều nằm trong 150 frame học nền
-đầu tiên, khi detector chưa trả detection; mọi lượt sau giai đoạn này đều được
-đếm đúng và không có lượt đếm thừa. Thời điểm đếm của pipeline lệch nhãn thật
-0–3 frame (6/10 lượt trùng đúng frame). Với chỉ 12 lượt và một loại carton,
-đây là kết quả trên dữ liệu thử nghiệm nhỏ, chưa phải ước lượng độ chính xác
-tổng quát.
+Nhãn thật đã có (`data/labels/clip1.csv`, `data/labels/clip2.csv`, 6 lượt mỗi
+clip): ghi tay bằng `scripts/label_crossings.py`, dừng video, tiến từng frame và
+đánh dấu frame tâm carton qua vạch dọc `x = 960`. Precision/recall của số đếm
+sẽ được tính bằng `scripts/evaluate_counts.py` khi phần tracking và counting
+(Member 2) hoàn thành.
 
 Không suy rộng bảng quét ở nửa độ phân giải thành kết quả đo ở độ phân giải
 gốc. Giới hạn hiện tại gồm: carton và băng gần độ chói; mất lượt trong

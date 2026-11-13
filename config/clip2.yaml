@@ -36,9 +36,9 @@ tracking:
   max_missing_frames: 8
 
 counting:
-  line_position: 960
-  direction: right
-  hysteresis_px: 20
+  line_y: 360
+  direction: down
+  hysteresis_px: 10
 
 output:
   save_video: false

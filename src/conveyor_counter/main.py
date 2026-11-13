@@ -1,35 +1,24 @@
-"""Command-line entry point for video and webcam counting."""
-
-from __future__ import annotations
+"""Command-line entry point for the project skeleton."""
 
 import argparse
-
-from .pipeline import run_pipeline
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="conveyor-counter",
-        description="Detect, track and count parcels crossing a virtual line.",
+        description="Conveyor Object Counter — project skeleton (algorithms not implemented).",
     )
     parser.add_argument("--source", default="0", help="Webcam index or video file path")
     parser.add_argument("--config", default="config/default.yaml", help="YAML config path")
-    parser.add_argument("--method", choices=("background_difference", "median", "mog2"))
-    parser.add_argument("--save", metavar="PATH", help="Save annotated video")
-    parser.add_argument("--events", metavar="PATH", help="Write counting events CSV")
-    parser.add_argument("--no-display", action="store_true", help="Run headless")
-    parser.add_argument("--max-frames", type=int, metavar="N", help="Stop after N frames")
+    parser.add_argument("--no-display", action="store_true", help="Reserved for future headless mode")
     return parser
 
 
 def main() -> int:
-    args = build_parser().parse_args()
-    result = run_pipeline(
-        args.config, args.source, method=args.method,
-        display=False if args.no_display else None, save_path=args.save,
-        events_csv=args.events, max_frames=args.max_frames,
-    )
-    print(f"total={result.total} frames={result.frames} mean_fps={result.mean_fps:.2f}")
+    parser = build_parser()
+    parser.parse_args()
+    print("Project skeleton initialized. Video processing is not implemented yet.")
+    print("See docs/development_plan.md for Week 1 tasks.")
     return 0
 
 

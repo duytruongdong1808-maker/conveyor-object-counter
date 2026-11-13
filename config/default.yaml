@@ -36,7 +36,7 @@ tracking:
   max_missing_frames: 8
 
 counting:
-  line_position: 360
+  line_y: 360
   direction: down
   hysteresis_px: 10
 
