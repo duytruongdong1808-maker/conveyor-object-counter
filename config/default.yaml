@@ -29,6 +29,7 @@ segmentation:
   morphology_kernel: 5           # Opening then closing; 0 or 1 disables it.
   min_area: 600
   max_area: 300000
+  min_value: 70                  # Drop foreground darker than this HSV V (black belt marks); 0 disables.
 
 tracking:
   max_match_distance: 80

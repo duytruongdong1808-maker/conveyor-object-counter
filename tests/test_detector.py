@@ -115,3 +115,27 @@ def test_opencv_mog2_detects_a_bright_rectangle_moving_over_background() -> None
 def test_detector_rejects_non_mapping_config() -> None:
     with pytest.raises(TypeError, match="config"):
         ParcelDetector.from_config([])  # type: ignore[arg-type]
+
+
+def test_detector_min_value_drops_dark_foreground_such_as_belt_marks() -> None:
+    config = _config()
+    config["segmentation"]["min_value"] = 70  # type: ignore[index]
+    detector = ParcelDetector.from_config(config)
+    background = np.full((20, 20, 3), 150, dtype=np.uint8)
+    frame = background.copy()
+    frame[3:11, 5:6] = 20  # dark belt mark spanning the ROI height
+    frame[6:9, 9:13] = 100  # cardboard-like parcel, darker than the belt
+
+    for _ in range(2):
+        detector.process(background)
+    detections, mask = detector.process(frame)
+
+    assert [detection.bbox for detection in detections] == [(9, 6, 4, 3)]
+    assert not mask[:, 1].any()
+
+
+def test_detector_rejects_invalid_min_value() -> None:
+    config = _config()
+    config["segmentation"]["min_value"] = 300  # type: ignore[index]
+    with pytest.raises(ValueError, match="min_value"):
+        ParcelDetector.from_config(config)

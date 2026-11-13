@@ -47,6 +47,26 @@ def clean_mask(binary_mask: Any, kernel_size: int = 5) -> np.ndarray:
     return cv2.morphologyEx(opened, cv2.MORPH_CLOSE, element)
 
 
+def suppress_dark_pixels(binary_mask: Any, frame: Any, min_value: int) -> np.ndarray:
+    """Clear mask pixels whose brightness (HSV V = max of B, G, R) is below ``min_value``.
+
+    Removes dark moving marks on the belt that differ from the background
+    but are never parcels. ``min_value`` 0 disables the filter.
+    """
+    mask = _validate_mask(binary_mask)
+    if isinstance(min_value, bool) or not isinstance(min_value, Integral):
+        raise ValueError("min_value must be an integer from 0 through 255")
+    if not 0 <= int(min_value) <= 255:
+        raise ValueError("min_value must be an integer from 0 through 255")
+    if int(min_value) == 0:
+        return mask
+    if not isinstance(frame, np.ndarray) or frame.shape[:2] != mask.shape:
+        raise ValueError("frame must be a NumPy image with the same size as binary_mask")
+    value = frame.max(axis=2) if frame.ndim == 3 else frame
+    mask[value < int(min_value)] = 0
+    return mask
+
+
 def clean_foreground_mask(binary_mask: Any, morphology_kernel: int = 5) -> np.ndarray:
     """Backward-compatible name for :func:`clean_mask`."""
     return clean_mask(binary_mask, morphology_kernel)

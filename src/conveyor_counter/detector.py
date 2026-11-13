@@ -10,7 +10,7 @@ import numpy as np
 from .foreground_detection import BackgroundModel
 from .models import Detection
 from .preprocessing import crop_roi, preprocess_frame
-from .segmentation import clean_mask, detect_parcels
+from .segmentation import clean_mask, detect_parcels, suppress_dark_pixels
 
 
 def _section(config: Mapping[str, Any], name: str) -> Mapping[str, Any]:
@@ -39,6 +39,13 @@ class ParcelDetector:
         self.morphology_kernel = segmentation.get("morphology_kernel", 5)
         self.min_area = segmentation.get("min_area", 600)
         self.max_area = segmentation.get("max_area", 300000)
+        self.min_value = segmentation.get("min_value", 0)
+        if (
+            isinstance(self.min_value, bool)
+            or not isinstance(self.min_value, int)
+            or not 0 <= self.min_value <= 255
+        ):
+            raise ValueError("segmentation.min_value must be an integer from 0 through 255")
 
         method = method_override or foreground.get("method", "background_difference")
         mog2 = foreground.get("mog2", {})
@@ -75,6 +82,7 @@ class ParcelDetector:
         cropped, offset = crop_roi(frame, self.roi)
         gray = preprocess_frame(cropped, self.gaussian_kernel)
         raw_mask = self.background.apply(gray)
+        raw_mask = suppress_dark_pixels(raw_mask, cropped, self.min_value)
         mask = clean_mask(raw_mask, self.morphology_kernel)
         detections = detect_parcels(
             mask,
