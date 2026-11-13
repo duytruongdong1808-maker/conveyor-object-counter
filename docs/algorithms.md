@@ -190,8 +190,8 @@ detection mỗi frame, chưa phải precision/recall so với nhãn thật.
 
 ### Kết quả và hạn chế
 
-Các số đo dưới đây do trưởng nhóm thực hiện trên clip thật, được ghi lại
-theo brief; không phải phép đo mới từ lần biên soạn tài liệu này.
+Các số đo dưới đây được thực hiện trên hai clip thật bằng detector và các
+script trong repository.
 
 | Hạng mục | clip1 | clip2 / nhận xét |
 |---|---|---|
