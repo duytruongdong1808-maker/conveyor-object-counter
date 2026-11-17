@@ -1,6 +1,4 @@
-"""Contract tests to ensure placeholder algorithms are not silently used."""
-
-import pytest
+"""Contract tests for the implemented tracker and counter interfaces."""
 
 from conveyor_counter.centroid_tracker import CentroidTracker
 from conveyor_counter.line_counter import LineCounter
@@ -12,11 +10,11 @@ def test_cli_accepts_video_source_flag() -> None:
     assert opts.source == "sample.mp4"
 
 
-def test_tracker_explicitly_unimplemented() -> None:
-    with pytest.raises(NotImplementedError):
-        CentroidTracker().update([])
+def test_tracker_handles_empty_frame() -> None:
+    assert CentroidTracker().update([]) == []
 
 
-def test_counter_explicitly_unimplemented() -> None:
-    with pytest.raises(NotImplementedError):
-        LineCounter(line_y=100).update([])
+def test_counter_handles_empty_frame() -> None:
+    counter = LineCounter(line_position=100)
+    assert counter.update([]) == []
+    assert counter.total == 0
