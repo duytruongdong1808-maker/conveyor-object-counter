@@ -92,6 +92,31 @@ def test_cli_runs_pipeline(synthetic_video, monkeypatch, capsys):
     assert "total=0" in summary and "frames=4" in summary and "mean_fps=" in summary
 
 
+def test_cli_reports_missing_source_with_error_exit(synthetic_video, monkeypatch, capsys, tmp_path):
+    from conveyor_counter.main import main
+
+    _, config = synthetic_video
+    missing = tmp_path / "missing.mp4"
+    monkeypatch.setattr("sys.argv", [
+        "conveyor-counter", "--source", str(missing), "--config", str(config), "--no-display"
+    ])
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+    assert "Video file does not exist" in capsys.readouterr().err
+
+
+def test_each_run_starts_a_new_counting_session(synthetic_video, tmp_path):
+    source, config = synthetic_video
+    events_path = tmp_path / "session.csv"
+    first = run_pipeline(config, str(source), events_csv=events_path)
+    second = run_pipeline(config, str(source), events_csv=events_path)
+    assert first.total == second.total == 2
+    assert first.events == second.events
+    with events_path.open(newline="", encoding="utf-8") as stream:
+        assert len(list(csv.reader(stream))) == 3
+
+
 def test_display_controls(synthetic_video, monkeypatch):
     from conveyor_counter import pipeline
 

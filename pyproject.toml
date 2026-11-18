@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "conveyor-object-counter"
 version = "0.1.0"
-description = "Traditional computer-vision parcel counter (project skeleton)"
+description = "Classical computer-vision parcel detection, tracking, and counting"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

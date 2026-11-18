@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
 import csv
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -137,9 +138,13 @@ def test_video_clis_export_warmed_stages_and_comparison(tmp_path):
     root = Path(__file__).resolve().parents[1]
 
     def run(script, *args):
+        env = os.environ.copy()
+        env["PYTHONPATH"] = os.pathsep.join(
+            value for value in (str(root / "src"), env.get("PYTHONPATH", "")) if value
+        )
         return subprocess.run([sys.executable, str(root / "scripts" / script),
                                "--source", str(source), "--config", str(config_path), *args],
-                              check=True, capture_output=True, text=True)
+                              check=True, capture_output=True, text=True, env=env)
 
     output = tmp_path / "figures"
     run("export_figures.py", "--times", "0.3", "0.1", "--out", str(output))

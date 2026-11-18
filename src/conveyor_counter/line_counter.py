@@ -10,7 +10,7 @@ from .models import Track
 class LineCounter:
     """Count each track once after it crosses the line in the chosen direction."""
 
-    def __init__(self, line_position: float, direction: str = "right", hysteresis_px: float = 0.0):
+    def __init__(self, line_position: float, direction: str = "down", hysteresis_px: float = 0.0):
         if (isinstance(line_position, bool) or not isinstance(line_position, (int, float))
                 or not math.isfinite(line_position)):
             raise TypeError("line_position must be an int or float")

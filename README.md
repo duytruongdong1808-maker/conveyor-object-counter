@@ -2,63 +2,72 @@
 
 **Automated Object Counting on Conveyor Belts Using Digital Image Processing**
 
-A university Computer Vision project developed by two team members over six weeks. **This repository is a skeleton only.** Image segmentation, tracking, and counting are not implemented yet.
+This project detects parcels in video, assigns short-lived centroid tracks, and counts each track once when it crosses a configured virtual line in the selected direction. It uses classical image processing with Python, OpenCV, NumPy, and PyYAML.
 
-## Project scope
+## Scope and ownership
 
-- **Input:** fixed Logitech Brio 105 USB camera or prerecorded video.
-- **Processing:** image acquisition → preprocessing → foreground detection → segmentation → object tracking → directional counting → visualization and evaluation.
-- **Stack:** Python 3.11+, OpenCV, NumPy, PyYAML, pytest.
-- **Method:** classical image processing; YOLO/ROS 2 and AGV integration are out of scope for the initial project.
-- **Goal:** count cardboard boxes crossing a virtual line once each.
+- **Member 1:** camera/video input, preprocessing, foreground detection, segmentation, and parcel detections.
+- **Member 2:** centroid tracking, directional line counting, overlay, event CSV, evaluation, and demo workflow.
+- **Out of scope:** YOLO, ROS 2, AGV control, and a web interface.
 
-## Responsibilities
-
-| Role | Workstream | Modules |
-| --- | --- | --- |
-| Member 1 | Image Processing & Detection | camera, preprocessing, foreground detection, segmentation |
-| Member 2 | Object Tracking & Counting | centroid tracker, line counter, visualization, evaluation |
-
-See [team responsibilities](docs/team_responsibilities.md) and [six-week plan](docs/development_plan.md).
+See [team responsibilities](docs/team_responsibilities.md), [project knowledge](docs/project_knowledge.md), and [the approved completion plan](docs/member2_completion_plan.md).
 
 ## Setup
 
-~~~bash
-git clone https://github.com/duytruongdong1808-maker/conveyor-object-counter.git
-cd conveyor-object-counter
+Python 3.11 or newer is required. From the repository root:
+
+```powershell
 python -m venv .venv
-
-# Activate:
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
-
+.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 python -m conveyor_counter.main --help
-python -m pytest
-~~~
+python -m pytest -q
+```
 
-**Important:** This first commit contains interfaces and smoke tests only. Running the CLI without \`--help\` displays a message that the pipeline has not been implemented yet. It does not process a camera/video stream.
+On macOS/Linux, activate with `source .venv/bin/activate`.
 
-## Project layout
+## Run a video or camera
 
-~~~text
-config/             # Tunable parameters (YAML)
-data/               # Sample video directories (large media excluded from Git)
-docs/               # Design, algorithms, team plan
-src/conveyor_counter/  # Python package and module skeletons
-tests/              # Smoke/contract tests; algorithm tests are pending
-experiments/        # Future benchmark protocols
-results/            # Local outputs (excluded from Git)
-.github/            # Continuous integration and pull request template
-~~~
+The config selects detector, ROI, tracker, line, and output settings. A command line source overrides `video.source` in the config. For a saved clip, use headless mode in CI or when no display is available:
 
-## References
+```powershell
+python -m conveyor_counter.main --source data/raw_videos/clip1.mp4 --config config/clip1.yaml --no-display --events results/clip1_events.csv --save results/clip1_annotated.mp4
+python scripts/evaluate_counts.py --events results/clip1_events.csv --truth data/labels/clip1.csv --tolerance 0.5
+```
 
-1. Gonzalez & Woods, *Digital Image Processing*, 2nd ed. — background subtraction, thresholding, morphology, and motion segmentation.
-2. Szeliski, *Computer Vision: Algorithms and Applications*, 2nd ed. — §3.3.3 Binary Image Processing, §7.1.5 Feature Tracking, §7.2.2 Contour Detection, §9.4.4 Video Object Tracking.
+Use `--source 0` for webcam index 0. Interactive display keys are `q` to quit, `p` to pause/resume, and `b` to reset the detector background model. Starting a new process creates a fresh tracker and counter and overwrites its event CSV.
 
-## Project management
+The event CSV header is `frame,time_s,track_id`. `frame` is the zero-based source frame index; `time_s` is that index divided by the source FPS (30 FPS fallback when capture reports an invalid value). Timestamps therefore follow source media time, not processing wall time. The optional annotated video keeps the input frame dimensions; frames are not resized because ROI and line positions use native-frame coordinates.
 
-[Progress tracker (Google Sheets)](https://docs.google.com/spreadsheets/d/1YjWrF7fCVfgK75XMIzy0ed0rayZ5-AJH5Z46qGVrZZY/edit)
+For `direction: left` or `right`, `line_position` is an x coordinate. For `up` or `down`, it is a y coordinate. The clip configs use the handoff baseline of a vertical line at x=960 and movement to the right. Confirm that placement visually against the original footage before using it for an acceptance benchmark.
 
-**Status:** Scaffold complete; algorithm implementation is pending.
+## Synthetic demo
+
+Generate a short, reproducible two-parcel video and run it through the real CLI pipeline:
+
+```powershell
+python scripts/run_synthetic_demo.py --out results/synthetic-demo
+```
+
+The output directory contains the generated input, annotated output, config, event CSV, and run summary. This demonstrates wiring and output format; it is not evidence of accuracy or performance on the original footage.
+
+## Real-video evaluation status
+
+Ground-truth crossing labels are in `data/labels/clip1.csv` and `data/labels/clip2.csv` (six events per clip). The raw clips were absent from both the assigned worktree and the specified project data folders when this implementation was resumed, so no current real-video metrics or throughput benchmark are reported. The approved target is 6 TP, 0 FP, 0 FN per clip with one-to-one event matching at a 0.5-second tolerance. Historical prototype scores in the handoff are not current results.
+
+The Logitech Brio 105 was not available for verified hardware testing. Follow the [demo checklist](docs/demo_checklist.md) to verify a camera locally. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
+
+## Project files
+
+```text
+config/                 # Default and per-clip YAML parameters
+data/labels/            # Ground-truth crossing times
+docs/                   # Architecture, algorithms, project notes, demo and handoff
+scripts/                # Detection tools, evaluator, camera probe, synthetic demo
+src/conveyor_counter/   # Detector, tracker, counter, pipeline, CLI, visualization
+tests/                  # Unit, integration, and synthetic-video checks
+experiments/             # Real-footage benchmark protocol and results status
+results/                 # Local outputs; ignored by Git
+```
+
+See [architecture](docs/architecture.md), [algorithms](docs/algorithms.md), [detection guide](docs/detection_guide.md), [experiments](experiments/README.md), the [Member 2 handoff](docs/member2_handoff.md), and the [presentation script](docs/presentation_script.md).

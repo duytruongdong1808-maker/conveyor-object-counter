@@ -1,5 +1,7 @@
 # Data
 
-Store raw test videos in \`raw_videos/\` and carefully labeled evaluation videos in \`test_videos/\`.
+- Put authorized source clips in `raw_videos/` and synthetic/test clips in `test_videos/`.
+- Ground-truth crossing labels use `labels/clipN.csv` with columns `time_s,note`.
+- Pipeline event output uses `frame,time_s,track_id`; compare it with labels using `scripts/evaluate_counts.py`.
 
-Large videos and images are intentionally ignored by Git. Record ground-truth object counts and (later) event timestamps for each test clip. Do not commit private or sensitive footage.
+Large videos and images are intentionally ignored by Git. Do not commit private or sensitive footage. Record the video checksum, config, source FPS, frame dimensions, and run commit for each real-footage benchmark.
