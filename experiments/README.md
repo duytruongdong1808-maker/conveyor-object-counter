@@ -2,9 +2,9 @@
 
 ## Current evidence
 
-The repository has unit and synthetic-video integration tests. No current benchmark has been run on `clip1.mp4` or `clip2.mp4`; neither clip was present in `data/raw_videos`, `data/test_videos`, or the named project resource folders when checked on 2026-11-18. The historical prototype result in [project knowledge](../docs/project_knowledge.md) is retained as history only. Do not report it as a result for the current code.
+Three full headless runs were completed for each original clip on 2026-11-18. Current metrics, source/config checksums, commands, events and the clip1 miss investigation are in the [real-footage report](real-footage-results-2026-11-18.md) and attached to TCA-7. Clip1 returned 4 TP, 0 FP, 2 FN in every run; clip2 returned 6 TP, 0 FP, 0 FN. The target is not met because clip1 misses two early labels. The historical prototype result in [project knowledge](../docs/project_knowledge.md) remains history only.
 
-The Brio 105 was not verified in this environment. `py -3.11` also reported that Python 3.11 is not installed; current local test runs use Python 3.14.3. CI is configured separately and should be checked on the resulting branch/PR.
+Median headless processing rates were 9.23 FPS for clip1 and 10.13 FPS for clip2, below the source rates of 29.93 and 29.94 FPS. The Brio 105 was not verified. `py -3.11` reported that Python 3.11 is not installed; local tests used Python 3.14.3. CI is configured separately and has not been observed here.
 
 ## Real-footage procedure
 
@@ -28,4 +28,4 @@ Run `python -m pytest -q` for deterministic tracker/counter/pipeline checks, and
 - Fast crossing, pause/restart, reverse movement, and detections lost near the line.
 - Camera movement/ROI offset and a Brio 105 live run.
 
-Until those clips/hardware are available, these are unmeasured cases, not passed experiments.
+These additional cases and the Brio 105 hardware check remain unmeasured; the two supplied clips use the same carton and do not establish broader robustness.

@@ -53,9 +53,9 @@ The output directory contains the generated input, annotated output, config, eve
 
 ## Real-video evaluation status
 
-Ground-truth crossing labels are in `data/labels/clip1.csv` and `data/labels/clip2.csv` (six events per clip). The raw clips were absent from both the assigned worktree and the specified project data folders when this implementation was resumed, so no current real-video metrics or throughput benchmark are reported. The approved target is 6 TP, 0 FP, 0 FN per clip with one-to-one event matching at a 0.5-second tolerance. Historical prototype scores in the handoff are not current results.
+Ground-truth crossing labels are in `data/labels/clip1.csv` and `data/labels/clip2.csv` (six events per clip). The originals were subsequently found in the authorized project resource and processed three times each at code SHA `d250b50`. Clip1 measured 4 TP, 0 FP, 2 FN per run; clip2 measured 6 TP, 0 FP, 0 FN. The approved target is 6 TP, 0 FP, 0 FN per clip with one-to-one event matching at a 0.5-second tolerance, so acceptance is not yet met. Median headless rates were 9.23 FPS (clip1) and 10.13 FPS (clip2), below the ~29.9 FPS source rates. See the [real-footage report](experiments/real-footage-results-2026-11-18.md) for checksums, run details, metrics and miss investigation. Historical prototype scores in the handoff are not current results.
 
-The Logitech Brio 105 was not available for verified hardware testing. Follow the [demo checklist](docs/demo_checklist.md) to verify a camera locally. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
+The Logitech Brio 105 was not available for verified hardware testing. Follow the [demo checklist](docs/demo_checklist.md) to verify a camera locally. Python 3.11 was unavailable in the benchmark runtime; local tests used Python 3.14.3. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
 
 ## Project files
 

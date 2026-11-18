@@ -41,4 +41,4 @@ The CLI accepts the source, config, foreground method, output paths, headless mo
 
 ## Current validation boundary
 
-Synthetic video tests cover the pipeline and file outputs. The two real clips and a Logitech Brio 105 were not available in the assigned worktree or the named project data folders during this run; real-footage metrics, hardware checks, and device-specific throughput are therefore unverified. See [project knowledge](project_knowledge.md), [experiments](../experiments/README.md), and the [demo checklist](demo_checklist.md).
+Synthetic video tests cover the pipeline and file outputs. Three real headless runs per supplied clip yielded clip1 4 TP/0 FP/2 FN and clip2 6 TP/0 FP/0 FN at 0.5-second tolerance; throughput medians were below source FPS on both clips. Clip1's two early labels fell within its configured 150-frame warm-up. The Brio 105 hardware check remains unverified. See [project knowledge](project_knowledge.md), [the real-footage report](../experiments/real-footage-results-2026-11-18.md), and the [demo checklist](demo_checklist.md).

@@ -24,7 +24,7 @@ This outline is the rehearsal script for the project presentation. It is not a r
 
 **On slide:** Grayscale and optional blur; median background difference or MOG2; threshold and morphology; connected components with area filtering.
 
-**Speaker:** “Detector dùng background subtraction và connected components. ROI, warm-up và ngưỡng diện tích nằm trong YAML theo clip. Khi có video gốc, cần xem lại mask và bounding box để xác nhận cấu hình, không chỉ dựa vào count cuối.”
+**Speaker:** “Detector dùng background subtraction và connected components. ROI, warm-up và ngưỡng diện tích nằm trong YAML theo clip. Ở clip1, mask trống tại hai nhãn sớm trong warm-up 150 frame; giảm warm-up thử nghiệm lại tạo false positive, nên cần quyết định tuning dựa trên bằng chứng.”
 
 ## 5. Tracking và vòng đời ID
 
@@ -46,18 +46,18 @@ This outline is the rehearsal script for the project presentation. It is not a r
 
 ## 8. Kiểm thử và giới hạn bằng chứng
 
-**On slide:** 129 local tests pass on Python 3.14.3; Python 3.11 unavailable; original clips absent; Brio 105 unverified.
+**On slide:** 129 local tests pass on Python 3.14.3; clip1 4/6, clip2 6/6 across three runs; Python 3.11 and Brio 105 unverified.
 
-**Speaker:** “Unit tests và video tổng hợp đang pass. Môi trường này không có Python 3.11, hai clip gốc hoặc webcam Brio 105 nên các phần đó chưa được nghiệm thu.”
+**Speaker:** “Unit tests và video tổng hợp đang pass. Ba lần chạy mỗi clip cho cùng bộ sự kiện: clip1 hụt hai nhãn sớm, clip2 đạt sáu trên sáu. Python 3.11 và webcam Brio 105 chưa được kiểm tra.”
 
 ## 9. Tiêu chí nghiệm thu footage
 
-**On slide:** 6 TP, 0 FP, 0 FN per clip; one-to-one event match within 0.5 s; three headless runs for FPS and metrics.
+**On slide:** Target 6 TP, 0 FP, 0 FN per clip; measured clip1 4/6 and clip2 6/6; headless median 9.23 and 10.13 FPS vs ~29.9 FPS source.
 
-**Speaker:** “Khi có clip, xác nhận ROI và vạch trên video native-size, chạy từng clip ba lần và lưu checksum, config, SHA, event CSV cùng metrics. Nếu hụt mục tiêu, báo đúng kết quả và điều tra sự kiện sai; không cắt warm-up để tăng điểm.”
+**Speaker:** “Đã chạy đủ ba lần headless trên mỗi clip, giữ checksum, config, SHA, event CSV và metrics. Clip1 đạt bốn TP, không FP, hai FN; clip2 đạt sáu TP. Tốc độ đều dưới FPS nguồn, nên acceptance chưa đạt.”
 
 ## 10. Bước tiếp theo
 
-**On slide:** Supply clip1/clip2 and rubric; verify Brio 105 on demo machine; run acceptance protocol; complete independent review and rehearsal.
+**On slide:** Decide whether to accept or tune clip1 misses; profile speed; verify Brio 105; finish editable slides, PR and review.
 
-**Speaker:** “Để kết thúc nghiệm thu cần hai clip gốc, rubric nếu có, kiểm tra trên camera mục tiêu và review độc lập ở SHA cuối. Đến lúc đó, kết quả synthetic chỉ là kiểm tra phần mềm.”
+**Speaker:** “Hai clip đã có kết quả nhưng chưa đạt mục tiêu clip1 và tốc độ. Bước tiếp theo là quyết định có mở rộng tuning hay chấp nhận giới hạn, đo/khắc phục tốc độ, kiểm tra Brio 105, xuất deck editable và hoàn tất review.”

@@ -55,7 +55,9 @@ Checkout được kiểm kê khi đồng bộ chỉ liệt kê `data/raw_videos/
 
 Nhánh Người 1 tại `cc5d300` đã được tích hợp có chọn lọc: detector, camera, evaluator, hai file nhãn `time_s,note`, config theo clip và regression tests. Tracker, line counter, overlay, pipeline, CLI, event CSV và kiểm thử video tổng hợp đã được triển khai từ contract đã duyệt và prototype được đọc đối chiếu. Full test suite hiện có **129 passed** trên Python 3.14.3; Python 3.11 không có trong runtime này.
 
-Hai file labels hiện có trong checkout; hai video gốc vẫn không có trong `data/raw_videos/`, `data/test_videos/` hoặc thư mục dữ liệu được chỉ định. Vì vậy kết quả clip1/clip2, throughput trên footage thật và kiểm tra trực quan ROI/vạch vẫn chưa được đo. Config hiện đặt `line_position: 960`, `direction: right` theo handoff và cần đối chiếu khi có video. Các con số benchmark tại `0ca09e3` phía trên tiếp tục chỉ là lịch sử.
+Ngày 18/11, Chí Ân cung cấp vị trí của hai video gốc ở thư mục project resource; chúng được mở trực tiếp read-only, không chép vào Git. Trên code SHA `d250b50`, mỗi clip được chạy headless ba lần với config/line hiện tại và nhãn được so theo dung sai 0,5 giây. Clip1: **4 TP, 0 FP, 2 FN** ở cả ba lần; clip2: **6 TP, 0 FP, 0 FN** ở cả ba lần. ROI, vạch dọc x=960, hướng phải, bbox/ID và tổng trên annotated video được kiểm tra trực quan ở video native-size.
+
+Median headless rate là **9.23 FPS** cho clip1 (source 29.93 FPS) và **10.13 FPS** cho clip2 (source 29.94 FPS), đều dưới mục tiêu. Ảnh mask tại clip1 0.60 s/frame 18 và 4.44 s/frame 133 trống trong warm-up 150 frame, phù hợp với hai miss. Thử giảm warm-up xuống 1 frame tạo ba false positive và vẫn hụt hai nhãn; thử này không được đưa vào config. Chi tiết SHA/checksum, lệnh, event CSV, video và metric nằm trong [báo cáo benchmark](../experiments/real-footage-results-2026-11-18.md) và attachment của TCA-7. Brio 105 chưa được kiểm tra; Python 3.11 không có trong runtime. Benchmark lịch sử tại `0ca09e3` vẫn chỉ là mốc lịch sử.
 
 ## Việc của Member 2 theo snapshot task tracker
 
