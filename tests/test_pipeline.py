@@ -72,6 +72,41 @@ def test_pipeline_counts_crossings(synthetic_video, tmp_path, objects):
         capture.release()
 
 
+def test_pipeline_counts_crossing_during_startup_without_future_frames(tmp_path):
+    source = tmp_path / "startup-crossing.mp4"
+    writer = cv2.VideoWriter(str(source), cv2.VideoWriter_fourcc(*"mp4v"), 20, (160, 120))
+    assert writer.isOpened()
+    try:
+        for index in range(30):
+            frame = np.zeros((120, 160, 3), dtype=np.uint8)
+            if index >= 1:
+                x = 35 + 3 * (index - 1)
+                cv2.rectangle(frame, (x, 45), (x + 16, 60), (255, 255, 255), -1)
+            writer.write(frame)
+    finally:
+        writer.release()
+
+    config = {
+        "video": {"display": False},
+        "roi": {"x": 0, "y": 0, "width": 160, "height": 120},
+        "preprocessing": {"gaussian_kernel": 0},
+        "foreground": {"init_frames": 1, "threshold": 30, "learning_rate": 0,
+                       "relearn_fraction": None},
+        "segmentation": {"morphology_kernel": 0, "min_area": 100,
+                         "max_area": 600, "min_value": 0},
+        "tracking": {"max_match_distance": 15, "max_missing_frames": 2},
+        "counting": {"line_position": 80, "direction": "right", "hysteresis_px": 3},
+        "output": {"event_csv_path": str(tmp_path / "events.csv")},
+    }
+    config_path = tmp_path / "startup-config.yaml"
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    result = run_pipeline(config_path, str(source), events_csv=tmp_path / "events.csv")
+
+    assert result.total == 1
+    assert len(result.events) == 1
+    assert result.events[0][0] < 20  # Crossing is before the old 150-frame warm-up ends.
+
+
 def test_pipeline_frame_limit_and_configured_csv(synthetic_video, tmp_path):
     source, config = synthetic_video
     result = run_pipeline(config, str(source), max_frames=4)

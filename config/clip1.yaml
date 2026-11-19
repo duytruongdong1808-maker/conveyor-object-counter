@@ -17,9 +17,9 @@ preprocessing:
 foreground:
   method: background_difference # Median background or MOG2 (mog2).
   threshold: 25                  # Absolute grayscale difference threshold.
-  init_frames: 150             # First frames are used to learn the background.
+  init_frames: 1               # Seed from frame 0; begin causal detections on frame 1.
   learning_rate: 0.01            # Median: update background pixels; MOG2: adapt.
-  relearn_fraction: 0.5          # Median: re-learn background if >50% is foreground.
+  relearn_fraction: null         # Belt motion covers large mask areas; avoid resetting during parcel motion.
   mog2:
     history: 500
     var_threshold: 16.0
