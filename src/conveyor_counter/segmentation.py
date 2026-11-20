@@ -18,7 +18,8 @@ def _validate_mask(binary_mask: Any) -> np.ndarray:
         raise ValueError("binary_mask must have dtype uint8")
     if binary_mask.ndim != 2:
         raise ValueError("binary_mask must be a 2D single-channel image")
-    return np.where(binary_mask > 0, 255, 0).astype(np.uint8)
+    _, normalized = cv2.threshold(binary_mask, 0, 255, cv2.THRESH_BINARY)
+    return normalized
 
 
 def _validate_kernel(kernel_size: int) -> int:
@@ -62,7 +63,10 @@ def suppress_dark_pixels(binary_mask: Any, frame: Any, min_value: int) -> np.nda
         return mask
     if not isinstance(frame, np.ndarray) or frame.shape[:2] != mask.shape:
         raise ValueError("frame must be a NumPy image with the same size as binary_mask")
-    value = frame.max(axis=2) if frame.ndim == 3 else frame
+    if frame.ndim == 3 and frame.shape[2] == 3:
+        value = cv2.max(cv2.max(frame[:, :, 0], frame[:, :, 1]), frame[:, :, 2])
+    else:
+        value = frame.max(axis=2) if frame.ndim == 3 else frame
     mask[value < int(min_value)] = 0
     return mask
 
@@ -107,7 +111,17 @@ def detect_parcels(
     ):
         raise ValueError("roi_offset must be an integer (x, y) tuple")
     offset_x, offset_y = (int(value) for value in roi_offset)
-    processed_mask = clean_mask(binary_mask, morphology_kernel)
+    kernel = _validate_kernel(morphology_kernel)
+    if kernel <= 1:
+        if not isinstance(binary_mask, np.ndarray):
+            raise TypeError("binary_mask must be a NumPy array")
+        if binary_mask.dtype != np.uint8:
+            raise ValueError("binary_mask must have dtype uint8")
+        if binary_mask.ndim != 2:
+            raise ValueError("binary_mask must be a 2D single-channel image")
+        processed_mask = binary_mask
+    else:
+        processed_mask = clean_mask(binary_mask, kernel)
     count, _labels, stats, centroids = cv2.connectedComponentsWithStats(
         processed_mask, connectivity=8, ltype=cv2.CV_32S
     )

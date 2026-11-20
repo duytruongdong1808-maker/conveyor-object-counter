@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+import cv2
 import yaml
 
 from .pipeline import run_pipeline
@@ -27,6 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    opencv_threads = max(1, min(cv2.getNumThreads(), 8))
+    cv2.setNumThreads(opencv_threads)
     try:
         result = run_pipeline(
             args.config, args.source, method=args.method,
@@ -37,7 +40,8 @@ def main() -> int:
         parser.exit(2, f"{parser.prog}: error: {exc}\n")
     print(
         f"total={result.total} frames={result.frames} "
-        f"mean_fps={result.mean_fps:.2f} source_fps={result.source_fps:.2f}"
+        f"mean_fps={result.mean_fps:.2f} source_fps={result.source_fps:.2f} "
+        f"opencv_threads={opencv_threads}"
     )
     return 0
 

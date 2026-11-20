@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from conveyor_counter.segmentation import clean_mask, detect_parcels
+from conveyor_counter.segmentation import clean_mask, detect_parcels, suppress_dark_pixels
 
 
 def test_detect_parcels_filters_area_restores_roi_offset_and_sorts() -> None:
@@ -43,6 +43,38 @@ def test_morphology_opens_noise_then_closes_small_holes() -> None:
     assert cleaned[1, 1] == 0
     assert cleaned[6, 6] == 255
     assert cleaned[5:8, 5:8].all()
+
+
+def test_clean_mask_normalizes_nonzero_values_and_preserves_input() -> None:
+    mask = np.array([[0, 1, 127, 255]], dtype=np.uint8)
+    original = mask.copy()
+
+    cleaned = clean_mask(mask, kernel_size=0)
+
+    np.testing.assert_array_equal(cleaned, np.array([[0, 255, 255, 255]], dtype=np.uint8))
+    np.testing.assert_array_equal(mask, original)
+
+
+def test_suppress_dark_pixels_uses_max_bgr_channel_and_preserves_input() -> None:
+    mask = np.full((1, 3), 255, dtype=np.uint8)
+    original = mask.copy()
+    frame = np.array([[[69, 0, 0], [0, 70, 0], [0, 0, 255]]], dtype=np.uint8)
+
+    result = suppress_dark_pixels(mask, frame, min_value=70)
+
+    np.testing.assert_array_equal(result, np.array([[0, 255, 255]], dtype=np.uint8))
+    np.testing.assert_array_equal(mask, original)
+
+
+def test_detect_parcels_accepts_nonzero_uint8_mask_without_mutating() -> None:
+    mask = np.array([[0, 1, 1], [0, 0, 0]], dtype=np.uint8)
+    original = mask.copy()
+
+    detections = detect_parcels(mask, min_area=2, max_area=2)
+
+    assert len(detections) == 1
+    assert detections[0].area == 2.0
+    np.testing.assert_array_equal(mask, original)
 
 
 def test_segmentation_rejects_invalid_area_ranges_and_kernel() -> None:

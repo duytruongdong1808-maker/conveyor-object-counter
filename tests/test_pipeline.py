@@ -120,11 +120,16 @@ def test_cli_runs_pipeline(synthetic_video, monkeypatch, capsys):
     from conveyor_counter.main import main
 
     source, config = synthetic_video
+    configured_threads = []
+    monkeypatch.setattr(cv2, "getNumThreads", lambda: 16)
+    monkeypatch.setattr(cv2, "setNumThreads", configured_threads.append)
     monkeypatch.setattr("sys.argv", ["conveyor-counter", "--source", str(source),
                                     "--config", str(config), "--no-display", "--max-frames", "4"])
     assert main() == 0
     summary = capsys.readouterr().out
     assert "total=0" in summary and "frames=4" in summary and "mean_fps=" in summary
+    assert "opencv_threads=8" in summary
+    assert configured_threads == [8]
 
 
 def test_cli_reports_missing_source_with_error_exit(synthetic_video, monkeypatch, capsys, tmp_path):

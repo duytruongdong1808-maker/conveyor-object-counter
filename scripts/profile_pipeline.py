@@ -10,7 +10,10 @@ import time
 
 import cv2
 
+from conveyor_counter import detector as detector_module
 from conveyor_counter import pipeline
+from conveyor_counter import segmentation as segmentation_module
+from conveyor_counter.foreground_detection import BackgroundModel
 
 
 class TimedCapture:
@@ -54,7 +57,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--events", required=True, type=Path)
     parser.add_argument("--save-video", type=Path, help="Optional annotated MP4 output")
+    parser.add_argument("--opencv-threads", type=int, help="Override OpenCV worker-thread count")
+    parser.add_argument("--max-frames", type=int, help="Optional profiling frame limit")
     args = parser.parse_args(argv)
+
+    if args.opencv_threads is not None:
+        cv2.setNumThreads(args.opencv_threads)
 
     totals: dict[str, float] = defaultdict(float)
     original_open = pipeline.open_video_source
@@ -63,6 +71,29 @@ def main(argv: list[str] | None = None) -> int:
     original_count = pipeline.LineCounter.update
     original_overlay = pipeline.draw_overlay
     original_writer = pipeline.cv2.VideoWriter
+    detector_originals = {
+        (detector_module, "crop_roi"): detector_module.crop_roi,
+        (detector_module, "preprocess_frame"): detector_module.preprocess_frame,
+        (BackgroundModel, "apply"): BackgroundModel.apply,
+        (detector_module, "suppress_dark_pixels"): detector_module.suppress_dark_pixels,
+        (detector_module, "clean_mask"): detector_module.clean_mask,
+        (segmentation_module, "clean_mask"): segmentation_module.clean_mask,
+        (detector_module, "detect_parcels"): detector_module.detect_parcels,
+        (segmentation_module.cv2, "connectedComponentsWithStats"):
+            segmentation_module.cv2.connectedComponentsWithStats,
+    }
+
+    def timed_stage(name, function):
+        def call(*call_args, **call_kwargs):
+            started = time.perf_counter()
+            try:
+                return function(*call_args, **call_kwargs)
+            finally:
+                totals[name] += time.perf_counter() - started
+        return call
+
+    for (owner, name), function in detector_originals.items():
+        setattr(owner, name, timed_stage(f"detector_{name}_s", function))
 
     def open_source(*open_args, **open_kwargs):
         started = time.perf_counter()
@@ -112,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             display=False,
             events_csv=args.events,
             save_path=args.save_video,
+            max_frames=args.max_frames,
         )
     finally:
         pipeline.open_video_source = original_open
@@ -120,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
         pipeline.LineCounter.update = original_count
         pipeline.draw_overlay = original_overlay
         pipeline.cv2.VideoWriter = original_writer
+        for (owner, name), function in detector_originals.items():
+            setattr(owner, name, function)
     wall_s = time.perf_counter() - started
     accounted_s = sum(totals.values())
     report = {
@@ -129,8 +163,12 @@ def main(argv: list[str] | None = None) -> int:
         "count": result.total,
         "source_fps": result.source_fps,
         "pipeline_mean_fps": result.mean_fps,
+        "opencv_threads": cv2.getNumThreads(),
         "wall_s_including_setup": wall_s,
         "stage_seconds": dict(totals),
+        "detector_substages_inclusive_s": {
+            name: seconds for name, seconds in totals.items() if name.startswith("detector_")
+        },
         "unaccounted_wall_s": max(0.0, wall_s - accounted_s),
         "stage_ms_per_frame": {
             name: round(seconds * 1000 / max(result.frames, 1), 3)
