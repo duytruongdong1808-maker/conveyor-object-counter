@@ -152,7 +152,7 @@ class BackgroundModel:
                 self._warmup_frames.clear()
             return zero_mask
 
-        background_u8 = np.clip(np.rint(self._background), 0, 255).astype(np.uint8)
+        background_u8 = cv2.convertScaleAbs(self._background)
         mask = extract_foreground(gray, background_u8, self.threshold)
         if (
             self.relearn_fraction is not None
