@@ -35,10 +35,10 @@ OpenCV capture -> preprocess -> foreground model -> clean mask -> connected comp
 
 ## Configuration
 
-`config/default.yaml` contains general starting values. `config/clip1.yaml` and `config/clip2.yaml` carry clip-specific native-frame ROIs and detector warm-up/area thresholds. Both currently use `line_position: 960`, `direction: right`, and `hysteresis_px: 10`, following the handoff description. Video is unavailable in this checkout, so line placement and ROI remain to be confirmed visually before a real benchmark.
+config/default.yaml contains general starting values. config/clip1.yaml and config/clip2.yaml carry clip-specific native-frame ROIs and detector warm-up/area thresholds. Both use line_position: 960, direction: right, and hysteresis_px: 10, following the handoff description. The two supplied 1920x1080 clips were inspected with the line and ROI overlays at native size.
 
 The CLI accepts the source, config, foreground method, output paths, headless mode, and an optional frame limit. `--source` overrides `video.source`. Per-run CSV output is opened in write mode, so a new invocation starts a new counting/logging session.
 
 ## Current validation boundary
 
-Synthetic video tests cover the pipeline and file outputs. Three real headless runs per supplied clip yielded clip1 4 TP/0 FP/2 FN and clip2 6 TP/0 FP/0 FN at 0.5-second tolerance; throughput medians were below source FPS on both clips. Clip1's two early labels fell within its configured 150-frame warm-up. The Brio 105 hardware check remains unverified. See [project knowledge](project_knowledge.md), [the real-footage report](../experiments/real-footage-results-2026-11-18.md), and the [demo checklist](demo_checklist.md).
+Synthetic tests cover the pipeline and output files. At code SHA 0ff67b3, three complete headless runs per supplied clip returned 6 TP/0 FP/0 FN at 0.5-second tolerance. Median throughput was 42.43 FPS for clip1 and 35.51 FPS for clip2, above source FPS. Clip1's early misses at 0.601 s and 4.444 s were traced to its prior 150-frame warm-up; the current one-frame seed detects both causally. The Brio 105 hardware check remains unverified. See project knowledge, the current and historical real-footage reports, and the demo checklist.

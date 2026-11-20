@@ -16,23 +16,22 @@ This report separates code/test evidence from work that requires the original fo
 | W4-03 | Done | Each pipeline call creates a fresh tracker/counter and replaces the event CSV; a two-run test verifies session isolation. There is no live count reset control. |
 | W4-04 | Done | Overlay draws full-frame boxes, IDs, ROI, line, total and FPS; visualization and saved-video tests cover output. |
 | W4-05 | Done | Event schema is `frame,time_s,track_id`; frame index is zero-based and time is derived from source FPS. CSV header, rows and label evaluation are tested. |
-| W5-04 | Partial | Three headless runs per clip, event CSVs, annotated outputs and metrics are attached to TCA-7. Clip2 meets 6/6; clip1 is 4/6 (2 FN), so the accepted target is not met. The two early clip1 masks are empty during the configured 150-frame warm-up. |
-| W5-05 | Partial | Synthetic tests cover pause, frame limiting, reverse movement and new sessions. Real headless medians are 9.23 FPS on clip1 and 10.13 FPS on clip2, below the respective ~29.93/29.94 FPS source rates. |
+| W5-04 | Done | At code SHA 0ff67b3, three full headless runs per clip each returned 6 TP/0 FP/0 FN at 0.5-second one-to-one tolerance. Event CSVs, profile metrics and full-size annotated MP4s are attached to TCA-7. |
+| W5-05 | Partial | Headless medians are 42.43 FPS (clip1) and 35.51 FPS (clip2), above source rates. Reverse, hysteresis and session tests pass; two fresh video sessions each produced six events and independent CSVs. Brio 105 live throughput remains unverified. |
 | W6-03 | Done | Architecture and algorithm docs describe pipeline, parameters, metrics, coordinate conventions and limits. |
 | W6-04 | Done | README documents install/run/evaluate commands; the synthetic demo is a reproducible one-command pipeline example. |
-| W6-05 | Partial | Speaker script and rehearsal checklist are included. An editable slide file is pending because the required Artifact Tool runtime is unavailable; real-footage rehearsal and Reviewer conclusion also remain pending. |
+| W6-05 | Partial | Current speaker script and Brio rehearsal checklist are included. The editable slide is blocked by Spaces page_age_restricted, unavailable Node REPL kernel assets and missing local Artifact Tool. Brio rehearsal and independent Reviewer conclusion remain pending. |
 
 ## Test and environment record
 
-The scaffold baseline was **5 passed** on Python 3.14.3. After integration, the full suite passed **129 tests** on Python 3.14.3. Python 3.11 was not installed in this runtime (`py -3.11 --version` reported no suitable runtime); CI's configured Python 3.11 run has not been observed here.
+The full suite passed **133 tests** on Python 3.14.3; the focused tracker/counter/pipeline suite passed **54 tests**. Python 3.11 is unavailable (py -3.11 --version reports no suitable runtime). The CI workflow specifies Python 3.11, but no CI run was triggered because remote authentication is missing.
 
 `python scripts/run_synthetic_demo.py --out results/synthetic-demo` generates a 160×120, 20 FPS synthetic input with two moving rectangles and processes it through the normal headless pipeline. Its JSON report captures the commit, media/config checksums, versions, command, and event rows. This verifies the harness/output path only; it does not count real cartons or establish target FPS.
 
-## Acceptance evidence still needed
+## Remaining blockers and handoff
 
-- Decide whether to accept clip1's measured 4/6 result or authorize further algorithm scope; the one-frame warm-up trial added three FP and was not adopted.
-- Address the measured speed gap; current headless throughput is below source FPS on both clips.
-- Logitech Brio 105 test on the presentation machine.
-- Editable slide file remains pending because the required Artifact Tool runtime was unavailable. Speaker script and checklist are included.
-- Open a PR after Git push credentials become available; GitHub CLI is absent and the remote refused `git ls-remote` for lack of credentials.
-- Final independent review on the delivered SHA, live rehearsal and reviewer conclusion.
+- The 12/12 real-footage target and headless source-FPS target passed. The Brio 105 still needs a physical live rehearsal using the demo checklist.
+- The editable deck remains pending. Spaces returned page_age_restricted; Node REPL failed to initialize kernel assets; local @oai/artifact-tool is absent. Updated slide-ready copy is in docs/presentation_script.md.
+- Python 3.11 is not installed locally. The GitHub workflow specifies Python 3.11, but CI was not triggered.
+- git ls-remote origin HEAD failed with SEC_E_NO_CREDENTIALS; gh is absent. No push or PR was created. Code and docs remain on the assigned branch for Leader review.
+- Independent Reviewer sign-off and hardware rehearsal remain pending.

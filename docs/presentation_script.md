@@ -24,7 +24,7 @@ This outline is the rehearsal script for the project presentation. It is not a r
 
 **On slide:** Grayscale and optional blur; median background difference or MOG2; threshold and morphology; connected components with area filtering.
 
-**Speaker:** “Detector dùng background subtraction và connected components. ROI, warm-up và ngưỡng diện tích nằm trong YAML theo clip. Ở clip1, mask trống tại hai nhãn sớm trong warm-up 150 frame; giảm warm-up thử nghiệm lại tạo false positive, nên cần quyết định tuning dựa trên bằng chứng.”
+**Speaker:** “Hai nhãn clip1 tại 0.601 s và 4.444 s trước đây rơi vào warm-up 150 frame, khi detector chưa phát hiện. Config hiện tại học nền từ frame đầu rồi bắt đầu xử lý nhân quả ở frame kế tiếp, đồng thời tắt reset nền theo tỷ lệ mask. Cả hai nhãn sớm giờ đều được ghép đúng trong dung sai 0.5 s.”
 
 ## 5. Tracking và vòng đời ID
 
@@ -46,18 +46,18 @@ This outline is the rehearsal script for the project presentation. It is not a r
 
 ## 8. Kiểm thử và giới hạn bằng chứng
 
-**On slide:** 129 local tests pass on Python 3.14.3; clip1 4/6, clip2 6/6 across three runs; Python 3.11 and Brio 105 unverified.
+**On slide:** 133 tests pass on Python 3.14.3; three runs per clip return 6/6, 0 FP, 0 FN; Python 3.11 and Brio 105 remain unverified.
 
-**Speaker:** “Unit tests và video tổng hợp đang pass. Ba lần chạy mỗi clip cho cùng bộ sự kiện: clip1 hụt hai nhãn sớm, clip2 đạt sáu trên sáu. Python 3.11 và webcam Brio 105 chưa được kiểm tra.”
+**Speaker:** “Full suite có 133 test pass. Ba lượt headless cho mỗi clip đều khớp đủ sáu nhãn. Chúng tôi chưa xác minh trên Python 3.11 hoặc webcam Brio 105.”
 
 ## 9. Tiêu chí nghiệm thu footage
 
-**On slide:** Target 6 TP, 0 FP, 0 FN per clip; measured clip1 4/6 and clip2 6/6; headless median 9.23 and 10.13 FPS vs ~29.9 FPS source.
+**On slide:** Target and result are 6 TP, 0 FP, 0 FN per clip; headless medians 42.43 and 35.51 FPS vs ~29.93/29.94 FPS source.
 
-**Speaker:** “Đã chạy đủ ba lần headless trên mỗi clip, giữ checksum, config, SHA, event CSV và metrics. Clip1 đạt bốn TP, không FP, hai FN; clip2 đạt sáu TP. Tốc độ đều dưới FPS nguồn, nên acceptance chưa đạt.”
+**Speaker:** “Mỗi clip đạt sáu TP, không FP và không FN trong cả ba lượt. Median headless vượt FPS nguồn. Render MP4 chậm hơn vì overlay và encode, nên số đó được trình bày riêng.”
 
 ## 10. Bước tiếp theo
 
-**On slide:** Decide whether to accept or tune clip1 misses; profile speed; verify Brio 105; finish editable slides, PR and review.
+**On slide:** Review the measured code and artifacts; rehearse on Brio 105; complete editable slides and PR when the required runtimes and Git credentials are available.
 
-**Speaker:** “Hai clip đã có kết quả nhưng chưa đạt mục tiêu clip1 và tốc độ. Bước tiếp theo là quyết định có mở rộng tuning hay chấp nhận giới hạn, đo/khắc phục tốc độ, kiểm tra Brio 105, xuất deck editable và hoàn tất review.”
+**Speaker:** “Clip1 khởi động sớm nay đã đạt đủ nhãn và hai clip chạy headless vượt FPS nguồn. Bản demo webcam vẫn cần chạy thử trên Brio 105. Slide editable và PR đang chờ runtime tạo artifact và xác thực Git.”

@@ -2,9 +2,9 @@
 
 ## Current evidence
 
-Three full headless runs were completed for each original clip on 2026-11-18. Current metrics, source/config checksums, commands, events and the clip1 miss investigation are in the [real-footage report](real-footage-results-2026-11-18.md) and attached to TCA-7. Clip1 returned 4 TP, 0 FP, 2 FN in every run; clip2 returned 6 TP, 0 FP, 0 FN. The target is not met because clip1 misses two early labels. The historical prototype result in [project knowledge](../docs/project_knowledge.md) remains history only.
+Three full headless runs were completed for each original clip at code SHA `0ff67b3c6c88799e39c16e1ca9b232fa39613a3c`. Every run returned 6 TP, 0 FP, 0 FN per clip at 0.5-second one-to-one tolerance. Median rates were 42.43 FPS for clip1 and 35.51 FPS for clip2, above the source rates of 29.93 and 29.94 FPS. Checksums, labels, configurations, commands, event rows, profiling and separate MP4 render measurements are in the [2026-11-20 report](real-footage-results-2026-11-20.md).
 
-Median headless processing rates were 9.23 FPS for clip1 and 10.13 FPS for clip2, below the source rates of 29.93 and 29.94 FPS. The Brio 105 was not verified. `py -3.11` reported that Python 3.11 is not installed; local tests used Python 3.14.3. CI is configured separately and has not been observed here.
+The earlier `d250b50` benchmark at `523d5ca` is preserved in the [2026-11-18 report](real-footage-results-2026-11-18.md) as a historical baseline. A single replay of that commit reproduced clip1 4 TP/0 FP/2 FN and clip2 6 TP/0 FP/0 FN. The Brio 105 hardware rehearsal and local Python 3.11 run remain unverified. The CI workflow specifies Python 3.11; CI was not run because remote authentication is unavailable.
 
 ## Real-footage procedure
 

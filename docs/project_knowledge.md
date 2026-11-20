@@ -101,3 +101,14 @@ Handoff ghi `W1-04` In Review (85%) và 14 mục còn lại Not Started tại th
 - [Handoff audit trong repository](../.agents/HANDOFF.md) — nguồn chính cho trạng thái Git, task, contract và mốc benchmark lịch sử của tài liệu này.
 - [Bản handoff người dùng đính kèm tại TCA-3](https://multica.ai/api/attachments/01a1e97c-2022-72c2-8a96-3e5e8900d9f1/download) — nguồn đối chiếu khi checkout không có `.agents/HANDOFF.md`; truy cập theo quyền Multica hiện có.
 - [Task Tracker](https://docs.google.com/spreadsheets/d/1YjWrF7fCVfgK75XMIzy0ed0rayZ5-AJH5Z46qGVrZZY/edit?gid=211001), [Test Log](https://docs.google.com/spreadsheets/d/1YjWrF7fCVfgK75XMIzy0ed0rayZ5-AJH5Z46qGVrZZY/edit?gid=211002), [Project Guide](https://docs.google.com/spreadsheets/d/1YjWrF7fCVfgK75XMIzy0ed0rayZ5-AJH5Z46qGVrZZY/edit?gid=211003) — các liên kết do handoff cung cấp; chưa được mở/đối chiếu trong lần đồng bộ này.
+
+
+## TCA-7 verification update — 2026-11-20
+
+Current code SHA 0ff67b3c6c88799e39c16e1ca9b232fa39613a3c is on the managed TCA-7 worker branch. The original clips are readable at the authorized project resource. Clip1 and clip2 use their own ROI at native 1920x1080, a vertical line at x=960, direction right and 10 px hysteresis. Source checksums and config checksums are in the current acceptance report.
+
+Three complete headless runs per clip each returned 6 TP, 0 FP, 0 FN at 0.5-second one-to-one event tolerance. Median throughput was 42.43 FPS on clip1 and 35.51 FPS on clip2, compared with source rates near 29.93 and 29.94 FPS. The previous 150-frame clip1 warm-up suppressed detections at labelled times 0.601 s and 4.444 s; the current one-frame causal seed and disabled global mask-fraction reset detect both. Current headless, profile, MP4 render, session, test and event-time evidence is recorded in the linked report. The 2026-11-18 d250b50 results remain the historical baseline.
+
+Track IDs represent track instances. Distance-gate or missing-frame expiry can create a new ID when a carton is repositioned; a new rightward crossing may then create another event in the same session. Each new process initializes a fresh tracker, counter and CSV. Two sequential clip2 processes each returned six events and produced separate CSVs with identical content hashes. Physical carton re-identification is outside the accepted per-track, per-session scope.
+
+Full suite: 133 passed on Python 3.14.3; focused tracker/counter/pipeline tests: 54 passed. Python 3.11 is unavailable locally, the Brio 105 hardware rehearsal remains unverified, the editable slide could not be authored because the Spaces and Artifact Tool runtimes are unavailable, and Git push authentication failed with SEC_E_NO_CREDENTIALS. Current task mapping is in the Member 2 handoff.

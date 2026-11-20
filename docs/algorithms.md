@@ -29,7 +29,7 @@ On crossing, the pipeline records the current zero-based source frame and `time_
 
 ## Validation and limits
 
-Unit and synthetic-video tests cover empty/new/persistent/lost tracks, one-to-one assignment, tie ordering, distance gating, reacquisition/expiry, direction, reverse movement, hysteresis, deduplication, sessions, CSV schema, overlay, and end-to-end file handling. Three real headless runs measured clip1 at 4 TP/0 FP/2 FN and clip2 at 6 TP/0 FP/0 FN. Both clips processed below their source rates; the Brio 105 was not available for verification. See the [run report](../experiments/real-footage-results-2026-11-18.md). The approved per-clip target remains 6 TP, 0 FP, 0 FN.
+Unit and synthetic-video tests cover empty/new/persistent/lost tracks, one-to-one assignment, tie ordering, distance gating, reacquisition/expiry, direction, reverse movement, hysteresis, deduplication, sessions, CSV schema, overlay, and end-to-end file handling. At code SHA 0ff67b3, three real headless runs per clip each measured 6 TP/0 FP/0 FN; median rates were 42.43 FPS and 35.51 FPS against sources near 29.93/29.94 FPS. Event IDs identify track instances. A track that expires or fails the distance gate may be recreated with a higher ID, and the same physical carton can generate another event if that new track crosses in the counted direction during the same session. See the current run report and historical baseline. The approved per-clip target remains 6 TP, 0 FP, 0 FN. Brio 105 hardware verification remains pending.
 
 ## References
 

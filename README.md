@@ -53,9 +53,9 @@ The output directory contains the generated input, annotated output, config, eve
 
 ## Real-video evaluation status
 
-Ground-truth crossing labels are in `data/labels/clip1.csv` and `data/labels/clip2.csv` (six events per clip). The originals were subsequently found in the authorized project resource and processed three times each at code SHA `d250b50`. Clip1 measured 4 TP, 0 FP, 2 FN per run; clip2 measured 6 TP, 0 FP, 0 FN. The approved target is 6 TP, 0 FP, 0 FN per clip with one-to-one event matching at a 0.5-second tolerance, so acceptance is not yet met. Median headless rates were 9.23 FPS (clip1) and 10.13 FPS (clip2), below the ~29.9 FPS source rates. See the [real-footage report](experiments/real-footage-results-2026-11-18.md) for checksums, run details, metrics and miss investigation. Historical prototype scores in the handoff are not current results.
+Ground-truth crossing labels are in `data/labels/clip1.csv` and `data/labels/clip2.csv` (six events per clip). On code SHA `0ff67b3`, three full headless runs per clip each returned **6 TP, 0 FP, 0 FN** at a one-to-one 0.5-second tolerance. Median throughput was **42.43 FPS** for clip1 and **35.51 FPS** for clip2, above the respective ~29.93/29.94 FPS source rates. The [2026-11-20 real-footage report](experiments/real-footage-results-2026-11-20.md) records checksums, config, per-run rates, event times, profile, render results and limits. The `d250b50` results remain in the [historical report](experiments/real-footage-results-2026-11-18.md).
 
-The Logitech Brio 105 was not available for verified hardware testing. Follow the [demo checklist](docs/demo_checklist.md) to verify a camera locally. Python 3.11 was unavailable in the benchmark runtime; local tests used Python 3.14.3. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
+The Logitech Brio 105 hardware rehearsal remains unverified. Follow the [demo checklist](docs/demo_checklist.md) before claiming a camera pass. Python 3.11 is unavailable in the local runtime; local tests used Python 3.14.3. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
 
 ## Project files
 
