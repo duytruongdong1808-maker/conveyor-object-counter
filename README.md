@@ -55,7 +55,7 @@ The output directory contains the generated input, annotated output, config, eve
 
 Ground-truth crossing labels are in `data/labels/clip1.csv` and `data/labels/clip2.csv` (six events per clip). On code SHA `0ff67b3`, three full headless runs per clip each returned **6 TP, 0 FP, 0 FN** at a one-to-one 0.5-second tolerance. Median throughput was **42.43 FPS** for clip1 and **35.51 FPS** for clip2, above the respective ~29.93/29.94 FPS source rates. The [2026-11-20 real-footage report](experiments/real-footage-results-2026-11-20.md) records checksums, config, per-run rates, event times, profile, render results and limits. The `d250b50` results remain in the [historical report](experiments/real-footage-results-2026-11-18.md).
 
-The Logitech Brio 105 hardware rehearsal remains unverified. Follow the [demo checklist](docs/demo_checklist.md) before claiming a camera pass. Python 3.11 is unavailable in the local runtime; local tests used Python 3.14.3. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
+The Logitech Brio 105 hardware rehearsal remains unverified. Follow the [demo checklist](docs/demo_checklist.md) before claiming a camera pass. The historical local benchmark used Python 3.14.3; GitHub Actions passed 133 tests on Python 3.11 on 25 November 2026. Event labels support counting metrics; frame-level detection precision/recall requires separate bounding-box annotations.
 
 ## Project files
 
@@ -71,3 +71,31 @@ results/                 # Local outputs; ignored by Git
 ```
 
 See [architecture](docs/architecture.md), [algorithms](docs/algorithms.md), [detection guide](docs/detection_guide.md), [experiments](experiments/README.md), the [Member 2 handoff](docs/member2_handoff.md), and the [presentation script](docs/presentation_script.md).
+
+## Evaluation tools
+
+Run with the package installed, or set `$env:PYTHONPATH = "src"` in PowerShell.
+Ground truth uses `time_s,note` (one crossing per row); event CSVs use
+`frame,time_s,track_id`. A human must watch and label each clip.
+
+```powershell
+python scripts/label_crossings.py --source data/raw_videos/clip2.mp4 --out data/labels/clip2.csv --line-x 960
+python scripts/evaluate_counts.py --events results/events.csv --truth data/labels/clip2.csv --tolerance 0.5
+python scripts/compare_detectors.py --source data/raw_videos/clip2.mp4 --config config/clip2.yaml --methods median mog2 --csv results/comparison.csv
+python scripts/export_figures.py --source data/raw_videos/clip2.mp4 --config config/clip2.yaml --times 4.4 13.0 --out results/figures
+```
+
+Labelling keys: SPACE records the displayed time, `u` undoes the last record,
+`p` pauses/resumes, `,`/`.` step backward/forward while paused, and `q` saves
+and quits. At video end the last frame stays paused for review. Lines use native
+frame coordinates. Labels are saved in time order.
+
+Matching maximises one-to-one matches within the inclusive tolerance; it does
+not minimise timing error. Comparison FPS is total frames divided by detector
+processing time (excluding video decoding). Figures use the nearest frame to
+each requested time, replaying from frame zero for each time; gray/raw/clean
+stages are ROI-sized, and the final image has full-frame ROI and detection boxes.
+
+## Project management
+
+See the [six-week development plan](docs/development_plan.md) and [Progress Tracker (Google Sheets)](https://docs.google.com/spreadsheets/d/1YjWrF7fCVfgK75XMIzy0ed0rayZ5-AJH5Z46qGVrZZY/edit).
