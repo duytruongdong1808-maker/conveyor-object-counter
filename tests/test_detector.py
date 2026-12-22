@@ -139,3 +139,48 @@ def test_detector_rejects_invalid_min_value() -> None:
     config["segmentation"]["min_value"] = 300  # type: ignore[index]
     with pytest.raises(ValueError, match="min_value"):
         ParcelDetector.from_config(config)
+
+
+def test_parcel_colour_gate_is_opt_in_and_preserves_full_frame_coordinates():
+    import cv2
+
+    hsv = np.zeros((16, 30, 3), dtype=np.uint8)
+    frame = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    for_gate = {"roi": {"x": 2, "y": 1, "width": 26, "height": 14},
+                "preprocessing": {"gaussian_kernel": 1},
+                "foreground": {"threshold": 5, "init_frames": 1, "learning_rate": 0},
+                "segmentation": {"min_area": 6, "morphology_kernel": 1}}
+    plain = ParcelDetector(for_gate)
+    gated = ParcelDetector({**for_gate, "segmentation": {**for_gate["segmentation"],
+                           "parcel_hsv": [[5, 55, 55], [23, 255, 255]]}})
+    for detector in (plain, gated):
+        detector.process(frame)
+    hsv[3:10, 5:10] = 20, 140, 150  # carton
+    hsv[3:10, 16:22] = 27, 225, 190  # yellow belt
+    moving = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    assert [d.bbox for d in plain.process(moving)[0]] == [(5, 3, 5, 7), (16, 3, 6, 7)]
+    assert [d.bbox for d in gated.process(moving)[0]] == [(5, 3, 5, 7)]
+
+
+def test_parcel_colour_gate_rejects_invalid_bounds():
+    import pytest
+
+    for invalid in ([[4, 0, 0], [181, 255, 255]], [[22, 0, 0], [15, 255, 255]], [2, 3]):
+        with pytest.raises(ValueError):
+            ParcelDetector({"segmentation": {"parcel_hsv": invalid}})
+
+
+def test_colour_component_requires_its_own_motion_and_recovers_full_extent():
+    import cv2
+
+    det = ParcelDetector({"segmentation": {"parcel_hsv": [[5, 55, 55], [23, 255, 255]],
+                                          "min_area": 20, "morphology_kernel": 1}})
+    hsv = np.zeros((20, 40, 3), dtype=np.uint8)
+    hsv[2:16, 2:16] = hsv[2:16, 24:38] = (20, 140, 150)
+    cropped = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    raw = np.zeros(hsv.shape[:2], dtype=np.uint8)
+    raw[2:16, 2:4] = raw[2:16, 14:16] = 255  # two motion patches on one carton
+    raw[4, 29] = 255  # insufficient evidence on the stationary second carton
+    mask = det.clean_foreground(raw, cropped)
+    assert np.count_nonzero(mask) == 14 * 14
+    assert np.all(mask[2:16, 2:16]) and not np.any(mask[:, 24:38])

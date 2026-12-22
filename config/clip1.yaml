@@ -26,6 +26,8 @@ foreground:
     detect_shadows: true         # Shadow-labelled pixels are excluded.
 
 segmentation:
+  # Brown carton only; omit for other parcel colours or lighting.
+  parcel_hsv: [[5, 55, 55], [23, 255, 255]]
   morphology_kernel: 5           # Opening then closing; 0 or 1 disables it.
   min_area: 34000
   max_area: 900000

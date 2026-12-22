@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+import cv2
 import numpy as np
 
 from .foreground_detection import BackgroundModel
@@ -47,6 +48,22 @@ class ParcelDetector:
         ):
             raise ValueError("segmentation.min_value must be an integer from 0 through 255")
 
+        # Calibrated from the belt/carton contrast; omitted for arbitrary parcel colours.
+        bounds = segmentation.get("parcel_hsv")
+        self.parcel_hsv = None
+        if bounds is not None:
+            if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
+                raise ValueError("parcel_hsv must contain lower and upper HSV triplets")
+            for bound in bounds:
+                if not isinstance(bound, (list, tuple)) or len(bound) != 3 or any(
+                    type(v) is not int or not 0 <= v <= limit
+                    for v, limit in zip(bound, (179, 255, 255))
+                ):
+                    raise ValueError("parcel_hsv must contain valid OpenCV HSV bounds")
+            if any(low > high for low, high in zip(*bounds)):
+                raise ValueError("parcel_hsv lower bound must not exceed upper bound")
+            self.parcel_hsv = tuple(map(tuple, bounds))
+
         method = method_override or foreground.get("method", "background_difference")
         mog2 = foreground.get("mog2", {})
         if not isinstance(mog2, Mapping):
@@ -77,13 +94,27 @@ class ParcelDetector:
         """Reset the background model and restart its warmup period."""
         self.background.reset()
 
+    def clean_foreground(self, raw_mask: np.ndarray, cropped: np.ndarray) -> np.ndarray:
+        """Apply configured colour restrictions before morphology, never to background learning."""
+        mask = suppress_dark_pixels(raw_mask, cropped, self.min_value)
+        if self.parcel_hsv is not None:
+            hsv = cv2.cvtColor(cropped, cv2.COLOR_BGR2HSV)
+            colour = clean_mask(cv2.inRange(hsv, *self.parcel_hsv), self.morphology_kernel)
+            # Use motion to select colour components, not to cut holes in the box:
+            # an area resembling the reference frame can split a single moving parcel.
+            count, labels = cv2.connectedComponents(colour, connectivity=8)
+            support = np.bincount(labels[mask != 0], minlength=count)
+            keep = (support >= max(1, self.min_area)).astype(np.uint8) * 255
+            keep[0] = 0
+            return keep[labels]
+        return clean_mask(mask, self.morphology_kernel)
+
     def process(self, frame: Any) -> tuple[list[Detection], np.ndarray]:
         """Return this frame's detections and cleaned foreground mask."""
         cropped, offset = crop_roi(frame, self.roi)
         gray = preprocess_frame(cropped, self.gaussian_kernel)
         raw_mask = self.background.apply(gray)
-        raw_mask = suppress_dark_pixels(raw_mask, cropped, self.min_value)
-        mask = clean_mask(raw_mask, self.morphology_kernel)
+        mask = self.clean_foreground(raw_mask, cropped)
         detections = detect_parcels(
             mask,
             min_area=self.min_area,

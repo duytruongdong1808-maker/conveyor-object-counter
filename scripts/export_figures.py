@@ -11,7 +11,7 @@ import cv2
 from conveyor_counter.camera import open_video_source
 from conveyor_counter.detector import ParcelDetector
 from conveyor_counter.preprocessing import crop_roi, preprocess_frame
-from conveyor_counter.segmentation import clean_mask, detect_parcels, suppress_dark_pixels
+from conveyor_counter.segmentation import detect_parcels
 from detect_preview import _draw_detections, _draw_roi, _load_config
 
 
@@ -46,8 +46,7 @@ def main(argv: list[str] | None = None) -> int:
             cropped, offset = crop_roi(frame, detector.roi)
             gray = preprocess_frame(cropped, detector.gaussian_kernel)
             raw = detector.background.apply(gray)
-            mask = clean_mask(suppress_dark_pixels(raw, cropped, detector.min_value),
-                              detector.morphology_kernel)
+            mask = detector.clean_foreground(raw, cropped)
             detections = detect_parcels(mask, min_area=detector.min_area,
                                         max_area=detector.max_area, roi_offset=offset)
             annotated = frame.copy()
